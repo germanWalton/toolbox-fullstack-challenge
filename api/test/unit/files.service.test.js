@@ -133,3 +133,54 @@ describe('files service', () => {
     })
   })
 })
+
+describe('files service: listFiles', () => {
+  it('returns the file names exactly as the external API lists them', async () => {
+    const { service, client } = createService({ listing: ['test2.csv', 'test1.csv', 'test2.csv'] })
+
+    expect(await service.listFiles()).to.deep.equal(['test2.csv', 'test1.csv', 'test2.csv'])
+    expect(client.downloaded).to.deep.equal([])
+  })
+
+  it('fails with the listing error', async () => {
+    const failure = new UpstreamTimeoutError('The external API did not answer in time for the file listing')
+    const { service } = createService({ listing: failure })
+
+    expect(await rejectionOf(service.listFiles())).to.equal(failure)
+  })
+})
+
+describe('files service: getFilesData with a fileName', () => {
+  it('downloads only that file, without listing', async () => {
+    const { service, client } = createService({
+      listing: new Error('the listing must not be requested'),
+      files: { 'b.csv': validFile('b.csv', 'beta') }
+    })
+
+    expect(await service.getFilesData({ fileName: 'b.csv' })).to.deep.equal([
+      { file: 'b.csv', lines: [{ text: 'beta', number: 1, hex: HEX }] }
+    ])
+    expect(client.downloaded).to.deep.equal(['b.csv'])
+  })
+
+  it('answers an empty list when the file has no valid lines', async () => {
+    const { service } = createService({ listing: [], files: { 'b.csv': invalidFile('b.csv') } })
+
+    expect(await service.getFilesData({ fileName: 'b.csv' })).to.deep.equal([])
+  })
+
+  it('fails with FileNotFoundError when the file does not exist, instead of skipping it', async () => {
+    const notFound = new FileNotFoundError('missing.csv')
+    const { service, logger } = createService({ listing: [], files: { 'missing.csv': notFound } })
+
+    expect(await rejectionOf(service.getFilesData({ fileName: 'missing.csv' }))).to.equal(notFound)
+    expect(logger.warnings).to.deep.equal([])
+  })
+
+  it('fails with the download error when the file fails', async () => {
+    const failure = new UpstreamError('The external API answered 500 for file b.csv')
+    const { service } = createService({ listing: [], files: { 'b.csv': failure } })
+
+    expect(await rejectionOf(service.getFilesData({ fileName: 'b.csv' }))).to.equal(failure)
+  })
+})

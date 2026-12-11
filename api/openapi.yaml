@@ -12,12 +12,28 @@ paths:
   /files/data:
     get:
       operationId: getFilesData
-      summary: Valid lines of every file
+      summary: Valid lines of every file, or of one file
       description: >
         Downloads every file of the external API and answers the valid lines of
         each one, in the order the external API lists them. A file that fails to
         download or has no valid lines is left out. When every download fails,
         the request fails.
+
+
+        With `fileName`, only that file is downloaded, without listing. Then a
+        failure is the answer: 404 when the file does not exist, 502 or 504
+        otherwise. A file without valid lines answers an empty list.
+      parameters:
+        - name: fileName
+          in: query
+          required: false
+          description: >
+            A single CSV file name. Absent means every file. Empty, repeated or
+            with slashes or a leading dot answers 400.
+          schema:
+            type: string
+            pattern: '^[\w-][\w.-]*\.[cC][sS][vV]$'
+          example: test3.csv
       responses:
         '200':
           description: Files with at least one valid line. Empty when there is no valid data.
@@ -36,6 +52,32 @@ paths:
                     - text: aVcLjjeyyZIpXFy
                       number: 762670327
                       hex: e7cbfd43edaed2392ec4aa370ecb4598
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /files/list:
+    get:
+      operationId: listFiles
+      summary: Names of the files in the external API
+      description: >
+        Answers the file names exactly as the external API lists them, without
+        downloading any file. Clients use it to choose a file to filter by.
+      responses:
+        '200':
+          description: The file names, in the external API's order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileList'
+              example:
+                files: [test1.csv, test2.csv, test3.csv]
         '500':
           $ref: '#/components/responses/InternalServerError'
         '502':
@@ -44,6 +86,14 @@ paths:
           $ref: '#/components/responses/UpstreamTimeout'
 components:
   schemas:
+    FileList:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            type: string
     FileData:
       type: object
       required: [file, lines]
@@ -86,6 +136,28 @@ components:
           type: string
           description: Explanation of this occurrence. Absent on a 500
   responses:
+    ValidationError:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://github.com/germanWalton/toolbox-fullstack-challenge#validation-error
+            title: Invalid request parameters
+            status: 400
+            detail: fileName must be sent once, as plain text
+    FileNotFound:
+      description: The requested file does not exist in the external API
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://github.com/germanWalton/toolbox-fullstack-challenge#file-not-found
+            title: File not found
+            status: 404
+            detail: File test5.csv does not exist in the external API
     UpstreamError:
       description: The external API failed
       content:

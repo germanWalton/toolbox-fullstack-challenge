@@ -4,7 +4,9 @@ import { FileNotFoundError, UpstreamError, UpstreamTimeoutError } from './files.
 // Decides what to download and what to answer when a download fails. It knows
 // neither Express nor axios: it receives the client and the logger.
 export function createFilesService ({ client, logger }) {
-  async function getFilesData () {
+  async function getFilesData ({ fileName } = {}) {
+    if (fileName !== undefined) return getFileData(fileName)
+
     const fileNames = await client.listFiles()
     // allSettled, not all: one broken file must not take down the whole
     // response. Results keep the listing order.
@@ -30,7 +32,19 @@ export function createFilesService ({ client, logger }) {
     return files
   }
 
-  return { getFilesData }
+  // The file is already known, so there is nothing to list. Here a failure is
+  // the answer itself: it is not skipped.
+  async function getFileData (fileName) {
+    const lines = parseFileLines(await client.downloadFile(fileName))
+    return lines.length > 0 ? [{ file: fileName, lines }] : []
+  }
+
+  // The names as the external API lists them, for clients to choose a file
+  function listFiles () {
+    return client.listFiles()
+  }
+
+  return { getFilesData, listFiles }
 }
 
 const isUpstreamFailure = (error) =>

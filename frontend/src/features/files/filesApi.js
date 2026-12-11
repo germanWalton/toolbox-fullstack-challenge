@@ -33,9 +33,19 @@ const request = async (url, { signal } = {}) => {
   }
 }
 
-// Checks the shape at the boundary, so the store only ever holds a list
-export const getFilesData = async ({ signal } = {}) => {
-  const files = await request('/files/data', { signal })
+// The shape is checked at the boundary, so the store only ever holds lists
+export const getFilesData = async ({ fileName, signal } = {}) => {
+  const url = fileName ? `/files/data?fileName=${encodeURIComponent(fileName)}` : '/files/data'
+  const files = await request(url, { signal })
   if (!Array.isArray(files)) throw new Error(UNEXPECTED_RESPONSE)
   return files
+}
+
+export const getFileNames = async ({ signal } = {}) => {
+  const body = await request('/files/list', { signal })
+  const names = body && body.files
+  if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) {
+    throw new Error(UNEXPECTED_RESPONSE)
+  }
+  return names
 }

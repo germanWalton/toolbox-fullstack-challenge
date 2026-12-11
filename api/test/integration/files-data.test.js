@@ -118,3 +118,68 @@ describe('GET /files/data', () => {
     expect(response.body.detail).to.equal('Every file download timed out')
   })
 })
+
+describe('GET /files/data?fileName=', () => {
+  it('answers only the requested file, without listing', async () => {
+    mockFile('test3.csv')
+
+    const response = await request(app).get('/files/data').query({ fileName: 'test3.csv' })
+
+    expect(response.status).to.equal(200)
+    expect(response.body.map(({ file, lines }) => [file, lines.length])).to.deep.equal([['test3.csv', 2]])
+    expect(nock.isDone()).to.equal(true)
+  })
+
+  it('answers an empty list when the file has no valid lines', async () => {
+    mockFile('test1.csv')
+
+    const response = await request(app).get('/files/data?fileName=test1.csv')
+
+    expect(response.status).to.equal(200)
+    expect(response.body).to.deep.equal([])
+  })
+
+  it('answers a 404 problem when the file does not exist in the external API', async () => {
+    upstream().get('/v1/secret/file/test5.csv').reply(404, NOT_FOUND_BODY)
+
+    const response = await request(app).get('/files/data?fileName=test5.csv')
+
+    expect(response.status).to.equal(404)
+    expect(response.headers['content-type']).to.equal('application/json; charset=utf-8')
+    expect(response.body).to.deep.equal({
+      type: `${DOCS}#file-not-found`,
+      title: 'File not found',
+      status: 404,
+      detail: 'File test5.csv does not exist in the external API'
+    })
+  })
+
+  it('answers a 502 problem when the requested file fails', async () => {
+    upstream().get('/v1/secret/file/test4.csv').reply(500, FILE_ERROR_BODY)
+
+    const response = await request(app).get('/files/data?fileName=test4.csv')
+
+    expect(response.status).to.equal(502)
+    expect(response.body.detail).to.equal('The external API answered 500 for file test4.csv')
+  })
+
+  const invalid = [
+    ['empty', '?fileName=', 'fileName must not be empty'],
+    ['repeated', '?fileName=a.csv&fileName=b.csv', 'fileName must be sent once, as plain text'],
+    ['an object', '?fileName[x]=1', 'fileName must be sent once, as plain text'],
+    ['a path going up', '?fileName=..%2Fsecret.csv', 'fileName must be a .csv file name, without slashes or a leading dot']
+  ]
+  for (const [name, query, detail] of invalid) {
+    it(`answers a 400 problem, without calling the external API, when fileName is ${name}`, async () => {
+      const response = await request(app).get(`/files/data${query}`)
+
+      expect(response.status).to.equal(400)
+      expect(response.body).to.deep.equal({
+        type: `${DOCS}#validation-error`,
+        title: 'Invalid request parameters',
+        status: 400,
+        detail
+      })
+    })
+  }
+})
