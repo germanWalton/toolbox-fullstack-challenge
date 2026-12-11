@@ -3,7 +3,18 @@
 export function loadConfig (env = process.env) {
   return {
     port: readPositiveInteger(env, 'PORT', 3000),
-    logLevel: env.LOG_LEVEL || 'info'
+    logLevel: env.LOG_LEVEL || 'info',
+    externalApi: {
+      baseUrl: env.EXTERNAL_API_URL || 'https://echo-serv.tbxnet.com/v1/secret',
+      // Public demo key, published in the challenge statement. In production it
+      // would come from a secret manager, and the API would not start without it.
+      apiKey: env.EXTERNAL_API_KEY || 'aSuperSecretKey',
+      timeoutMs: readPositiveInteger(env, 'EXTERNAL_API_TIMEOUT_MS', 5000)
+    },
+    // Error responses point to the README heading that documents each error
+    docs: {
+      baseUrl: 'https://github.com/germanWalton/toolbox-fullstack-challenge'
+    }
   }
 }
 

@@ -5,6 +5,6 @@ import { createApp } from './app.js'
 const config = loadConfig()
 const logger = createLogger({ level: config.logLevel })
 
-createApp({ logger }).listen(config.port, () => {
+createApp({ config, logger }).listen(config.port, () => {
   logger.info(`API listening on port ${config.port}`)
 })

@@ -1,10 +1,11 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import { createApp } from '../../src/app.js'
+import { loadConfig } from '../../src/config.js'
 import { createLogger } from '../../src/shared/logger.js'
 
 describe('app', () => {
-  const app = createApp({ logger: createLogger({ level: 'silent' }) })
+  const app = createApp({ config: loadConfig({}), logger: createLogger({ level: 'silent' }) })
 
   it('answers an unknown route with a 404 problem in JSON', async () => {
     const response = await request(app).get('/unknown?page=2')

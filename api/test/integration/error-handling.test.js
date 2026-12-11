@@ -2,14 +2,14 @@ import { expect } from 'chai'
 import express from 'express'
 import request from 'supertest'
 import { asyncHandler } from '../../src/shared/http/async-handler.js'
-import { errorHandler } from '../../src/shared/http/error-handler.js'
+import { createErrorHandler } from '../../src/shared/http/error-handler.js'
 
 // A minimal app with the real shared HTTP pieces: no production route fails
 // on purpose, so the failing handlers live here.
 function createAppWith (handler) {
   const app = express()
   app.get('/fail', handler)
-  app.use(errorHandler)
+  app.use(createErrorHandler({ docsUrl: 'https://docs.test' }))
   return app
 }
 
