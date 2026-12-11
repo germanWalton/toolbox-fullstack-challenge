@@ -7,6 +7,7 @@ Solution to the Toolbox full stack code challenge.
 | Folder | Content | Node |
 |---|---|---|
 | `api/` | REST API with Express. It reads CSV files from an external API and exposes their valid lines as JSON | 14 |
+| `frontend/` | React app with React Bootstrap and Redux. It shows those lines in a table | 16 |
 
 ## Run the API
 
@@ -42,6 +43,33 @@ npm run lint           # StandardJS
 ```
 
 The tests never call the external API: nock blocks every outbound connection. They run against real responses of the external API, captured on 2026-12-11 and stored in `api/test/fixtures`.
+
+## Run the frontend
+
+Requires Node 16 (`frontend/.nvmrc`) and the API running on port 3000. In another terminal:
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+Open `http://localhost:8080`. The dev server forwards `/files` requests to the API, so the page and the API share an origin: no CORS setup and no API URL to configure.
+
+```bash
+npm test        # Jest + Testing Library
+npm run lint    # StandardJS
+npm run build   # production bundle in dist/
+```
+
+What the page shows:
+
+| State | Display |
+|---|---|
+| Loading | A spinner |
+| Lines found | A table with File Name, Text, Number and Hex, one row per line |
+| No valid lines | "No data" |
+| Error | An alert with the API's error `detail`. If the answer is not JSON, for example when the API is down, a generic message with the status code |
 
 ## Behavior worth knowing
 

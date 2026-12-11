@@ -1,0 +1,12 @@
+/* The wireframe's red. Bootstrap's "danger" is a different red. */
+.app-header {
+  background-color: #ff6666;
+  padding: 0.5rem 0.75rem;
+}
+
+.app-header-title {
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
