@@ -143,7 +143,7 @@ Downloads every file of the external API and answers the valid lines of each one
 
 ```bash
 curl http://localhost:3000/files/data
-curl http://localhost:3000/files/data?fileName=test3.csv
+curl "http://localhost:3000/files/data?fileName=test3.csv"
 ```
 
 ```json
@@ -242,7 +242,7 @@ Each of these was left out on purpose, because nothing in the challenge needs it
 |---|---|
 | Rate limiting | Public exposure, in a gateway, once clients can be identified |
 | Caching | When upstream latency or cost matters: Redis with a TTL, once freshness rules are defined |
-| Retries with backoff | If transient upstream errors appear. Today's failures are deterministic, so a retry only adds latency |
+| Retries with backoff | If transient upstream errors appear. The failures observed so far (`test4.csv` answers `500`, `test5.csv` answers `404`) repeated on every call, so a retry would only add latency |
 | A concurrency limit on downloads | With hundreds of files instead of nine |
 | Health and readiness endpoints | When something consumes them, such as Kubernetes probes |
 | A request ID in responses | With many clients reporting errors. pino-http already tags each request in the logs |
