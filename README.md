@@ -189,7 +189,7 @@ Every error is answered in the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
 
 The RFC registers the `application/problem+json` media type, but the challenge requires `application/json` for every response, so errors use `application/json`. Switching is a one-line change in `api/src/shared/http/error-handler.js`.
 
-An unknown route answers `404` and an unexpected error answers `500`, both with `type` `about:blank`. A `500` carries no `detail`: the error is only written to the logs.
+`OPTIONS` on either endpoint answers `204` with `Allow: GET, HEAD` and no body, so no response of the API is HTML. An unknown route answers `404` and an unexpected error answers `500`, both with `type` `about:blank`. A `500` carries no `detail`: the error is only written to the logs.
 
 #### validation-error
 

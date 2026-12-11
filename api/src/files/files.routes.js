@@ -16,5 +16,11 @@ export function createFilesRouter ({ service }) {
     res.json({ files: await service.listFiles() })
   }))
 
+  // Express would answer OPTIONS itself with 200 text/html and the body
+  // "GET,HEAD". A 204 has no body, so every response stays JSON or empty.
+  router.options(['/data', '/list'], (req, res) => {
+    res.set('Allow', 'GET, HEAD').status(204).end()
+  })
+
   return router
 }

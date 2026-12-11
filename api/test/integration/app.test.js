@@ -20,6 +20,26 @@ describe('app', () => {
     })
   })
 
+  // Express answers OPTIONS on its own with 200 text/html and the body
+  // "GET,HEAD": the only response that would not be JSON
+  for (const path of ['/files/data', '/files/list']) {
+    it(`answers OPTIONS ${path} with 204, no body and the allowed methods`, async () => {
+      const response = await request(app).options(path)
+
+      expect(response.status).to.equal(204)
+      expect(response.headers.allow).to.equal('GET, HEAD')
+      expect(response.headers).not.to.have.property('content-type')
+      expect(response.text).to.equal('')
+    })
+  }
+
+  it('answers OPTIONS on an unknown route with a 404 problem in JSON', async () => {
+    const response = await request(app).options('/unknown')
+
+    expect(response.status).to.equal(404)
+    expect(response.headers['content-type']).to.equal('application/json; charset=utf-8')
+  })
+
   it('does not reveal the framework in its headers', async () => {
     const response = await request(app).get('/unknown')
 
