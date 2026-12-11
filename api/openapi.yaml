@@ -32,7 +32,7 @@ paths:
             with slashes or a leading dot answers 400.
           schema:
             type: string
-            pattern: '^[\w-][\w.-]*\.[cC][sS][vV]$'
+            pattern: '^[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_. -]*\.[cC][sS][vV]$'
           example: test3.csv
       responses:
         '200':

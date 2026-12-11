@@ -147,6 +147,15 @@ describe('GET /files/data?fileName=', () => {
     expect(nock.isDone()).to.equal(true)
   })
 
+  it('accepts a file name with spaces, as the listing may return it', async () => {
+    upstream().get('/v1/secret/file/ciudad%20nueva.csv').reply(200, readFileFixture('test3.csv').replace(/test3\.csv/g, 'ciudad nueva.csv'))
+
+    const response = await request(app).get('/files/data').query({ fileName: 'ciudad nueva.csv' })
+
+    expect(response.status).to.equal(200)
+    expect(response.body.map(({ file }) => file)).to.deep.equal(['ciudad nueva.csv'])
+  })
+
   it('answers an empty list when the file has no valid lines', async () => {
     mockFile('test1.csv')
 

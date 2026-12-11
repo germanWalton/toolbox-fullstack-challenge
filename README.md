@@ -91,7 +91,7 @@ The external API serves CSV files with the columns `file,text,number,hex`. Every
 | The whole line | Valid CSV with exactly 4 columns. A quoted field may contain commas: `"Buenos Aires, Argentina"` |
 | `file` | Not empty |
 | `text` | Not empty |
-| `number` | An integer or a decimal, optionally negative: `-2`, `1.5` and `07857017` are valid; `18966o` and `1e5` are not. Integers must fit in a JSON number without losing precision |
+| `number` | An integer or a decimal, optionally negative: `-2`, `1.5` and `07857017` are valid; `18966o` and `1e5` are not. Its integer part must be a safe integer (up to 2^53 − 1): beyond it the value would be rounded, and a huge one would turn into `null` |
 | `hex` | Exactly 32 hexadecimal digits |
 
 A file without valid lines is left out of the response.
@@ -143,7 +143,7 @@ Downloads every file of the external API and answers the valid lines of each one
 
 ```bash
 curl http://localhost:3000/files/data
-curl http://localhost:3000/files/data?fileName=test3.csv
+curl "http://localhost:3000/files/data?fileName=test3.csv"
 ```
 
 ```json
@@ -158,7 +158,7 @@ curl http://localhost:3000/files/data?fileName=test3.csv
 ]
 ```
 
-The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
+The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Letters with accents, digits and inner spaces are allowed, so every name that `GET /files/list` returns can be filtered. Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
 
 ### `GET /files/list`
 
@@ -189,7 +189,7 @@ Every error is answered in the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
 
 The RFC registers the `application/problem+json` media type, but the challenge requires `application/json` for every response, so errors use `application/json`. Switching is a one-line change in `api/src/shared/http/error-handler.js`.
 
-An unknown route answers `404` and an unexpected error answers `500`, both with `type` `about:blank`. A `500` carries no `detail`: the error is only written to the logs.
+`OPTIONS` on either endpoint answers `204` with `Allow: GET, HEAD` and no body, so no response of the API is HTML. An unknown route answers `404` and an unexpected error answers `500`, both with `type` `about:blank`. A `500` carries no `detail`: the error is only written to the logs.
 
 #### validation-error
 
@@ -242,7 +242,7 @@ Each of these was left out on purpose, because nothing in the challenge needs it
 |---|---|
 | Rate limiting | Public exposure, in a gateway, once clients can be identified |
 | Caching | When upstream latency or cost matters: Redis with a TTL, once freshness rules are defined |
-| Retries with backoff | If transient upstream errors appear. Today's failures are deterministic, so a retry only adds latency |
+| Retries with backoff | If transient upstream errors appear. The failures observed so far (`test4.csv` answers `500`, `test5.csv` answers `404`) repeated on every call, so a retry would only add latency |
 | A concurrency limit on downloads | With hundreds of files instead of nine |
 | Health and readiness endpoints | When something consumes them, such as Kubernetes probes |
 | A request ID in responses | With many clients reporting errors. pino-http already tags each request in the logs |
