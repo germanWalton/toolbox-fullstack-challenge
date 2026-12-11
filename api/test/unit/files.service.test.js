@@ -149,3 +149,38 @@ describe('files service: listFiles', () => {
     expect(await rejectionOf(service.listFiles())).to.equal(failure)
   })
 })
+
+describe('files service: getFilesData with a fileName', () => {
+  it('downloads only that file, without listing', async () => {
+    const { service, client } = createService({
+      listing: new Error('the listing must not be requested'),
+      files: { 'b.csv': validFile('b.csv', 'beta') }
+    })
+
+    expect(await service.getFilesData({ fileName: 'b.csv' })).to.deep.equal([
+      { file: 'b.csv', lines: [{ text: 'beta', number: 1, hex: HEX }] }
+    ])
+    expect(client.downloaded).to.deep.equal(['b.csv'])
+  })
+
+  it('answers an empty list when the file has no valid lines', async () => {
+    const { service } = createService({ listing: [], files: { 'b.csv': invalidFile('b.csv') } })
+
+    expect(await service.getFilesData({ fileName: 'b.csv' })).to.deep.equal([])
+  })
+
+  it('fails with FileNotFoundError when the file does not exist, instead of skipping it', async () => {
+    const notFound = new FileNotFoundError('missing.csv')
+    const { service, logger } = createService({ listing: [], files: { 'missing.csv': notFound } })
+
+    expect(await rejectionOf(service.getFilesData({ fileName: 'missing.csv' }))).to.equal(notFound)
+    expect(logger.warnings).to.deep.equal([])
+  })
+
+  it('fails with the download error when the file fails', async () => {
+    const failure = new UpstreamError('The external API answered 500 for file b.csv')
+    const { service } = createService({ listing: [], files: { 'b.csv': failure } })
+
+    expect(await rejectionOf(service.getFilesData({ fileName: 'b.csv' }))).to.equal(failure)
+  })
+})

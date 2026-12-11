@@ -100,6 +100,15 @@ The response tells "there is no data" apart from "the data could not be fetched"
 | The listing fails | `502`, or `504` when it timed out |
 | The listing has no files, or no file has valid lines | `200` with `[]` |
 
+With `fileName`, the API already knows which file to read, so it downloads only that one and does not list. A failure is then the answer itself, not a skipped file:
+
+| Situation | Response |
+|---|---|
+| The file has valid lines | `200` with one element |
+| The file has no valid lines | `200` with `[]` |
+| The file does not exist | `404` |
+| The download fails or times out | `502` or `504` |
+
 Each request to the external API times out after 5 seconds by default (`EXTERNAL_API_TIMEOUT_MS`).
 
 ## API reference
@@ -112,6 +121,7 @@ Downloads every file of the external API and answers the valid lines of each one
 
 ```bash
 curl http://localhost:3000/files/data
+curl http://localhost:3000/files/data?fileName=test3.csv
 ```
 
 ```json
@@ -125,6 +135,8 @@ curl http://localhost:3000/files/data
   }
 ]
 ```
+
+The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
 
 ### `GET /files/list`
 
@@ -157,10 +169,18 @@ The RFC registers the `application/problem+json` media type, but the challenge r
 
 An unknown route answers `404` and an unexpected error answers `500`, both with `type` `about:blank`. A `500` carries no `detail`: the error is only written to the logs.
 
+#### validation-error
+
+`400 Bad Request`. A query parameter is invalid: `fileName` is empty, repeated, or not a `.csv` file name without slashes or a leading dot. The `detail` says which rule failed.
+
+#### file-not-found
+
+`404 Not Found`. The file requested with `fileName` does not exist in the external API.
+
 #### upstream-error
 
-`502 Bad Gateway`. The external API failed: the listing failed or every download failed. The `status` of the external API is never forwarded. For example, an external `401` means our own API key is wrong, which is not the client's fault.
+`502 Bad Gateway`. The external API failed: the listing failed, every download failed, or the file requested with `fileName` failed. The `status` of the external API is never forwarded. For example, an external `401` means our own API key is wrong, which is not the client's fault.
 
 #### upstream-timeout
 
-`504 Gateway Timeout`. The external API did not answer within the timeout: the listing timed out or every download did.
+`504 Gateway Timeout`. The external API did not answer within the timeout: the listing, every download, or the file requested with `fileName`.

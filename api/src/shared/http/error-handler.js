@@ -1,5 +1,6 @@
 import { RouteNotFoundError } from './not-found.js'
-import { UpstreamError, UpstreamTimeoutError } from '../../files/files.errors.js'
+import { ValidationError } from './validation-error.js'
+import { FileNotFoundError, UpstreamError, UpstreamTimeoutError } from '../../files/files.errors.js'
 
 const INTERNAL_SERVER_ERROR = { type: 'about:blank', title: 'Internal Server Error', status: 500 }
 
@@ -8,6 +9,8 @@ const INTERNAL_SERVER_ERROR = { type: 'about:blank', title: 'Internal Server Err
 // README heading that documents the error.
 export function createErrorHandler ({ docsUrl }) {
   const problems = [
+    [ValidationError, { type: `${docsUrl}#validation-error`, title: 'Invalid request parameters', status: 400 }],
+    [FileNotFoundError, { type: `${docsUrl}#file-not-found`, title: 'File not found', status: 404 }],
     [RouteNotFoundError, { type: 'about:blank', title: 'Not Found', status: 404 }],
     [UpstreamError, { type: `${docsUrl}#upstream-error`, title: 'External service error', status: 502 }],
     [UpstreamTimeoutError, { type: `${docsUrl}#upstream-timeout`, title: 'External service timeout', status: 504 }]
