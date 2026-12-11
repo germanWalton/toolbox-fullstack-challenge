@@ -158,7 +158,7 @@ curl "http://localhost:3000/files/data?fileName=test3.csv"
 ]
 ```
 
-The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Letters with accents, digits and inner spaces are allowed, so every name that `GET /files/list` returns can be filtered. Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
+The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Letters with accents, digits and inner spaces are allowed. Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
 
 ### `GET /files/list`
 
@@ -236,25 +236,13 @@ The frontend separates containers from presentational components. `FilesPage` ta
 
 ## What I would add next
 
-Each of these was left out on purpose, because nothing in the challenge needs it yet:
+Three changes tied to decisions in this code, each with what would trigger it:
 
-| Item | When it would make sense |
+| Change | When it would make sense |
 |---|---|
-| Rate limiting | Public exposure, in a gateway, once clients can be identified |
-| Caching | When upstream latency or cost matters: Redis with a TTL, once freshness rules are defined |
+| A concurrency limit on downloads | If the listing grows. Today every file is downloaded at once, which is fine for nine files but not for thousands |
 | Retries with backoff | If transient upstream errors appear. The failures observed so far (`test4.csv` answers `500`, `test5.csv` answers `404`) repeated on every call, so a retry would only add latency |
-| A concurrency limit on downloads | With hundreds of files instead of nine |
-| Health and readiness endpoints | When something consumes them, such as Kubernetes probes |
-| A request ID in responses | With many clients reporting errors. pino-http already tags each request in the logs |
-| `application/problem+json` | Without the challenge's `application/json` requirement |
-| Swagger UI served by the API | Without the JSON-only requirement, or as a separate docs service |
-| Line breaks inside quoted fields | If the source starts using them. Parsing whole files would let one unclosed quote discard every following line |
-| Schema validation (OpenAPI validator, Joi or Zod) | With many endpoints and request bodies, not one query parameter |
-| Helmet | If the API served HTML |
-| End-to-end tests with Playwright | With multi-page flows |
-| Pagination | With large datasets |
-| Graceful shutdown with connection draining | With long-running requests. Today there are no long-lived connections, and `init: true` already delivers the stop signal |
-| Husky and commitlint | In a team repository. CI already checks every pull request |
+| A cache with a TTL | Once it is defined how long the data may be kept. The external API regenerates its content, so caching without that rule could serve stale lines |
 
 ## AI usage
 
