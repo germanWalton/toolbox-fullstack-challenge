@@ -1,0 +1,16 @@
+services:
+  api:
+    build: ./api
+    ports:
+      # Only this machine can call the API directly; the browser goes through nginx
+      - "127.0.0.1:3000:3000"
+    # Node as PID 1 ignores SIGTERM; the init process forwards it, so
+    # `docker compose down` stops at once instead of waiting 10 seconds
+    init: true
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
