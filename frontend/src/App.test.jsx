@@ -1,9 +1,15 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { getFilesData } from './features/files/filesApi'
 import App from './App'
+import { renderWithStore } from './test/renderWithStore'
 
-test('renders the layout with the app title', () => {
-  render(<App />)
+jest.mock('./features/files/filesApi')
+
+test('renders the header and the files page', async () => {
+  getFilesData.mockResolvedValue([])
+
+  renderWithStore(<App />)
 
   expect(screen.getByRole('heading', { name: 'React Test App' })).toBeInTheDocument()
-  expect(screen.getByRole('main')).toBeInTheDocument()
+  expect(await screen.findByText('No data')).toBeInTheDocument()
 })
