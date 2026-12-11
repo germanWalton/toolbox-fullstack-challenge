@@ -1,0 +1,37 @@
+{
+  "name": "toolbox-files-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API that reads CSV files from an external API and exposes their valid lines as JSON",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=14.18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "mocha",
+    "test:coverage": "c8 mocha",
+    "lint": "standard"
+  },
+  "standard": {
+    "env": [
+      "mocha"
+    ]
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "csv-parse": "^5.6.0",
+    "express": "^4.22.3",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0"
+  },
+  "devDependencies": {
+    "c8": "^9.1.0",
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2",
+    "nock": "^13.5.6",
+    "standard": "^17.1.2",
+    "supertest": "^7.3.2"
+  }
+}
