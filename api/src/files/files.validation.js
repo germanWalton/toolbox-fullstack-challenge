@@ -2,8 +2,11 @@ import { ValidationError } from '../shared/http/validation-error.js'
 
 // No leading dot, no slashes, .csv only. A whitelist, because encoding is not
 // enough: "..", once encoded, is still "..", and the external API URL would
-// point somewhere else.
-const FILE_NAME_PATTERN = /^[\w-][\w.-]*\.csv$/i
+// point somewhere else. Letters in any alphabet (with their accent marks),
+// digits and inner spaces are allowed, because /files/list answers names as the
+// external API lists them, and the filter must accept each one. The first
+// character cannot be a dot or a space.
+const FILE_NAME_PATTERN = /^[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_. -]*\.csv$/iu
 
 // Pure: the rule is tested as a table of inputs and outputs, with no req or res.
 export function parseFilesQuery (query) {

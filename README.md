@@ -158,7 +158,7 @@ curl http://localhost:3000/files/data?fileName=test3.csv
 ]
 ```
 
-The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
+The optional `fileName` query parameter keeps a single file. It must appear once and be a `.csv` file name without slashes or a leading dot; otherwise the API answers [validation-error](#validation-error). Letters with accents, digits and inner spaces are allowed, so every name that `GET /files/list` returns can be filtered. Absent means every file. An empty value (`?fileName=`) is rejected rather than read as "every file", because the intent is ambiguous.
 
 ### `GET /files/list`
 
