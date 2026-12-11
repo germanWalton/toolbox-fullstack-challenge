@@ -1,5 +1,7 @@
 import * as filesApi from './filesApi'
-import filesReducer, { fetchFilesData, selectFilesData, selectRows, STATUS } from './filesSlice'
+import filesReducer, {
+  fetchFileNames, fetchFilesData, fileSelected, selectFileNames, selectFilesData, selectRows, selectSelectedFileName, STATUS
+} from './filesSlice'
 import { createAppStore } from '../../app/store'
 
 jest.mock('./filesApi')
@@ -15,8 +17,49 @@ const initialState = filesReducer(undefined, { type: 'init' })
 const stateWith = (data) => ({ files: { ...initialState, data: { ...initialState.data, ...data } } })
 
 describe('filesSlice', () => {
-  it('starts idle and empty', () => {
-    expect(initialState.data).toEqual({ items: [], status: STATUS.IDLE, error: null })
+  it('starts idle and empty, with every file selected', () => {
+    expect(initialState).toEqual({
+      data: { items: [], status: STATUS.IDLE, error: null },
+      names: { items: [], status: STATUS.IDLE },
+      selectedFileName: ''
+    })
+  })
+
+  it('remembers the selected file', () => {
+    const state = filesReducer(initialState, fileSelected('test3.csv'))
+
+    expect(selectSelectedFileName({ files: state })).toBe('test3.csv')
+  })
+
+  it('requests one file when a name is given and every file when it is empty', async () => {
+    filesApi.getFilesData.mockResolvedValue([])
+    const store = createAppStore()
+
+    await store.dispatch(fetchFilesData('test3.csv'))
+    await store.dispatch(fetchFilesData(''))
+
+    expect(filesApi.getFilesData.mock.calls.map(([options]) => options.fileName)).toEqual(['test3.csv', undefined])
+  })
+
+  describe('file names', () => {
+    it('keeps the names when the list loads', () => {
+      const loading = filesReducer(initialState, fetchFileNames.pending('request-1'))
+      expect(loading.names.status).toBe(STATUS.LOADING)
+
+      const state = filesReducer(loading, fetchFileNames.fulfilled(['test1.csv', 'test2.csv'], 'request-1'))
+
+      expect(selectFileNames({ files: state })).toEqual(['test1.csv', 'test2.csv'])
+      expect(state.names.status).toBe(STATUS.SUCCEEDED)
+    })
+
+    it('keeps no names when the list fails, without touching the table data', () => {
+      const withData = filesReducer(initialState, fetchFilesData.fulfilled(files, 'request-1'))
+
+      const state = filesReducer(withData, fetchFileNames.rejected(new Error('boom'), 'request-2'))
+
+      expect(state.names).toEqual({ items: [], status: STATUS.FAILED })
+      expect(state.data).toBe(withData.data)
+    })
   })
 
   it('is loading while the request runs, without the previous error', () => {

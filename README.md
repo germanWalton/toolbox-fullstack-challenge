@@ -64,12 +64,14 @@ npm run build   # production bundle in dist/
 
 What the page shows:
 
+A selector above the table offers "All files" and every name from `GET /files/list`. Choosing a file requests only that file with `?fileName=`. If the list cannot be loaded, the selector offers only "All files" and the table still works. When the choice changes before the previous request answers, that request is cancelled, so a slow answer never replaces the table of the file chosen last.
+
 | State | Display |
 |---|---|
 | Loading | A spinner |
 | Lines found | A table with File Name, Text, Number and Hex, one row per line |
 | No valid lines | "No data" |
-| Error | An alert with the API's error `detail`. If the answer is not JSON, for example when the API is down, a generic message with the status code |
+| Error | An alert with the API's error `detail`, for example when the chosen file does not exist. If the answer is not JSON, for example when the API is down, a generic message with the status code |
 
 ## Behavior worth knowing
 

@@ -1,4 +1,4 @@
-import { getFilesData } from './filesApi'
+import { getFileNames, getFilesData } from './filesApi'
 
 // jsdom has no fetch: each test decides what the network answers
 const jsonResponse = (status, body) => ({ ok: status < 400, status, json: async () => body })
@@ -24,6 +24,14 @@ describe('getFilesData', () => {
 
     expect(await getFilesData({ signal })).toEqual(files)
     expect(fetch).toHaveBeenCalledWith('/files/data', expect.objectContaining({ signal }))
+  })
+
+  it('requests a single file with fileName encoded in the query string', async () => {
+    fetch.mockResolvedValue(jsonResponse(200, []))
+
+    await getFilesData({ fileName: 'my file&x.csv' })
+
+    expect(fetch).toHaveBeenCalledWith('/files/data?fileName=my%20file%26x.csv', expect.anything())
   })
 
   it('fails with a readable message when a 200 is not JSON, like a fallback HTML page', async () => {
@@ -73,5 +81,29 @@ describe('getFilesData', () => {
     fetch.mockRejectedValue(abort)
 
     await expect(getFilesData()).rejects.toBe(abort)
+  })
+})
+
+describe('getFileNames', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn()
+  })
+
+  afterEach(() => {
+    delete global.fetch
+  })
+
+  it('requests /files/list with the abort signal and returns the names', async () => {
+    fetch.mockResolvedValue(jsonResponse(200, { files: ['test1.csv', 'test2.csv'] }))
+    const { signal } = new AbortController()
+
+    expect(await getFileNames({ signal })).toEqual(['test1.csv', 'test2.csv'])
+    expect(fetch).toHaveBeenCalledWith('/files/list', expect.objectContaining({ signal }))
+  })
+
+  it('fails with a readable message when the answer is not a list of names', async () => {
+    fetch.mockResolvedValue(jsonResponse(200, { files: 'test1.csv' }))
+
+    await expect(getFileNames()).rejects.toThrow('The server sent an unexpected response')
   })
 })

@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit'
-import { getFilesData } from './filesApi'
+import { getFileNames, getFilesData } from './filesApi'
 
 export const STATUS = Object.freeze({
   IDLE: 'idle',
@@ -10,18 +10,32 @@ export const STATUS = Object.freeze({
 
 export const fetchFilesData = createAsyncThunk(
   'files/fetchData',
-  // The signal lets the page cancel the request when it starts a newer one
-  (_, { signal }) => getFilesData({ signal })
+  // '' means every file. The signal lets the page cancel the request when the
+  // filter changes before it answers.
+  (fileName, { signal }) => getFilesData({ fileName: fileName || undefined, signal })
+)
+
+export const fetchFileNames = createAsyncThunk(
+  'files/fetchNames',
+  (_, { signal }) => getFileNames({ signal })
 )
 
 const initialState = {
-  data: { items: [], status: STATUS.IDLE, error: null }
+  data: { items: [], status: STATUS.IDLE, error: null },
+  // Its own state: if the list fails, the table still works
+  names: { items: [], status: STATUS.IDLE },
+  // Next to the data it produced, so the filter and the table always agree
+  selectedFileName: ''
 }
 
 const filesSlice = createSlice({
   name: 'files',
   initialState,
-  reducers: {},
+  reducers: {
+    fileSelected (state, action) {
+      state.selectedFileName = action.payload
+    }
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchFilesData.pending, (state) => {
@@ -38,12 +52,28 @@ const filesSlice = createSlice({
         state.data.status = STATUS.FAILED
         state.data.error = action.error.message
       })
+      .addCase(fetchFileNames.pending, (state) => {
+        state.names.status = STATUS.LOADING
+      })
+      .addCase(fetchFileNames.fulfilled, (state, action) => {
+        state.names.status = STATUS.SUCCEEDED
+        state.names.items = action.payload
+      })
+      .addCase(fetchFileNames.rejected, (state, action) => {
+        if (action.meta.aborted) return
+        // No error message: the filter just offers "All files"
+        state.names.status = STATUS.FAILED
+        state.names.items = []
+      })
   }
 })
 
+export const { fileSelected } = filesSlice.actions
 export default filesSlice.reducer
 
 export const selectFilesData = (state) => state.files.data
+export const selectFileNames = (state) => state.files.names.items
+export const selectSelectedFileName = (state) => state.files.selectedFileName
 
 // One row per line. Memoized so the same files always give the same array,
 // which keeps react-redux from re-rendering on every store update.
