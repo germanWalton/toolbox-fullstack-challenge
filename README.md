@@ -91,7 +91,7 @@ The external API serves CSV files with the columns `file,text,number,hex`. Every
 | The whole line | Valid CSV with exactly 4 columns. A quoted field may contain commas: `"Buenos Aires, Argentina"` |
 | `file` | Not empty |
 | `text` | Not empty |
-| `number` | An integer or a decimal, optionally negative: `-2`, `1.5` and `07857017` are valid; `18966o` and `1e5` are not. Integers must fit in a JSON number without losing precision |
+| `number` | An integer or a decimal, optionally negative: `-2`, `1.5` and `07857017` are valid; `18966o` and `1e5` are not. Its integer part must be a safe integer (up to 2^53 − 1): beyond it the value would be rounded, and a huge one would turn into `null` |
 | `hex` | Exactly 32 hexadecimal digits |
 
 A file without valid lines is left out of the response.

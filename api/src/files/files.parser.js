@@ -39,6 +39,8 @@ function tokenize (row) {
 
 function isValidNumber (value) {
   if (!NUMBER_PATTERN.test(value)) return false
-  // JSON cannot carry an integer beyond 2^53 without losing precision
-  return value.includes('.') || Number.isSafeInteger(Number(value))
+  // The integer part, decimals included, must be a safe integer: beyond 2^53
+  // Number() rounds without saying so, and a huge value becomes Infinity, which
+  // JSON writes as null
+  return Number.isSafeInteger(Math.trunc(Number(value)))
 }

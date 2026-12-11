@@ -37,6 +37,11 @@ describe('parseFileLines', () => {
       'with a number that ends in a letter (18966o)': `test6.csv,I,18966o,${HEX}`,
       'with a number in scientific notation (1e5)': `file1.csv,a,1e5,${HEX}`,
       'with an integer beyond the safe range': `file1.csv,a,9007199254740993,${HEX}`,
+      // Number() would round it to 9007199254740992 without saying so
+      'with a decimal whose integer part is beyond the safe range': `file1.csv,a,9007199254740993.0,${HEX}`,
+      // Number() gives Infinity, which JSON.stringify writes as null
+      'with a decimal too large for a number': `file1.csv,a,${'9'.repeat(310)}.5,${HEX}`,
+      'with a negative decimal too large for a number': `file1.csv,a,-${'9'.repeat(310)}.5,${HEX}`,
       'with a 30-character hex': 'test18.csv,F,5,1ad130fd154a80a0106acf838f7911',
       'with a non-hex character in the hex': 'test18.csv,F,5,jz1ad130fd154a80a0106acf838f7911',
       'with an unclosed quote': `file1.csv,"unterminated,3,${HEX}`
@@ -54,7 +59,8 @@ describe('parseFileLines', () => {
       negative: ['-12', -12],
       decimal: ['3.75', 3.75],
       'with leading zeros': ['07857017', 7857017],
-      'equal to the largest safe integer': ['9007199254740991', 9007199254740991]
+      'equal to the largest safe integer': ['9007199254740991', 9007199254740991],
+      'decimal with a large integer part': ['123456789012.5', 123456789012.5]
     }
 
     Object.entries(accepted).forEach(([description, [raw, expected]]) => {
