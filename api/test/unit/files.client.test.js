@@ -42,7 +42,8 @@ describe('files client', () => {
 
       const error = await rejectionOf(client.listFiles())
       expect(error).to.be.instanceOf(UpstreamError)
-      expect(error.message).to.equal('The external API answered 404 for the file listing')
+      expect(error.message).to.equal('Could not fetch the file listing from the external API')
+      expect(error.upstreamReason).to.equal('The external API answered 404 for the file listing')
     })
 
     it('throws UpstreamTimeoutError when the listing does not answer in time', async () => {
@@ -79,7 +80,9 @@ describe('files client', () => {
 
       const error = await rejectionOf(client.downloadFile('test4.csv'))
       expect(error).to.be.instanceOf(UpstreamError)
-      expect(error.message).to.equal('The external API answered 500 for file test4.csv')
+      // The status stays in the reason for the logs, out of the message clients see
+      expect(error.message).to.equal('Could not fetch file test4.csv from the external API')
+      expect(error.upstreamReason).to.equal('The external API answered 500 for file test4.csv')
     })
 
     it('throws UpstreamError when the external API rejects the API key', async () => {
@@ -90,9 +93,13 @@ describe('files client', () => {
     })
 
     it('throws UpstreamError when the external API cannot be reached', async () => {
-      upstream().get('/v1/secret/file/test3.csv').replyWithError({ code: 'ECONNRESET', message: 'socket hang up' })
+      upstream().get('/v1/secret/file/test3.csv').replyWithError({ code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND external-api.test' })
 
-      expect(await rejectionOf(client.downloadFile('test3.csv'))).to.be.instanceOf(UpstreamError)
+      const error = await rejectionOf(client.downloadFile('test3.csv'))
+      expect(error).to.be.instanceOf(UpstreamError)
+      // The host and the network error stay in the reason, for the logs only
+      expect(error.message).to.equal('Could not fetch file test3.csv from the external API')
+      expect(error.upstreamReason).to.equal('The external API could not be reached for file test3.csv: getaddrinfo ENOTFOUND external-api.test')
     })
 
     it('throws UpstreamTimeoutError when the file does not arrive in time', async () => {

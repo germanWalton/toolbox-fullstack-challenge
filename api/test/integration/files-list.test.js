@@ -39,7 +39,7 @@ describe('GET /files/list', () => {
       type: `${DOCS}#upstream-error`,
       title: 'External service error',
       status: 502,
-      detail: 'The external API answered 500 for the file listing'
+      detail: 'Could not fetch the file listing from the external API'
     })
   })
 

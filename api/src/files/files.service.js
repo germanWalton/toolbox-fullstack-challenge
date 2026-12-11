@@ -24,7 +24,7 @@ export function createFilesService ({ client, logger }) {
       // Only upstream failures are skipped: a bug must not pass as a failed download
       if (!isUpstreamFailure(download.reason)) throw download.reason
       failures.push(download.reason)
-      logger.warn({ file, reason: download.reason.message }, 'File download failed, skipping it')
+      logger.warn({ file, reason: download.reason.upstreamReason ?? download.reason.message }, 'File download failed, skipping it')
     }
 
     // An empty list here would hide an outage: "no data" instead of "could not fetch it"
