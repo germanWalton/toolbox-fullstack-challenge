@@ -1,15 +1,30 @@
 # Toolbox Full Stack Challenge
 
-Solution to the Toolbox full stack code challenge.
-
-## Repository layout
+An Express API reads CSV files from an external API, keeps only their valid lines and exposes them as JSON. A React app shows those lines in a table and can filter them by file.
 
 | Folder | Content | Node |
 |---|---|---|
-| `api/` | REST API with Express. It reads CSV files from an external API and exposes their valid lines as JSON | 14 |
-| `frontend/` | React app with React Bootstrap and Redux. It shows those lines in a table | 16 |
+| `api/` | REST API with Express, tested with Mocha and Chai | 14 |
+| `frontend/` | React app with React Bootstrap and Redux, built with Webpack and tested with Jest | 16 |
 
-## Run the API
+## Quick start with Docker
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Frontend | `http://localhost:8080` |
+| API | `http://localhost:3000` |
+
+nginx serves the frontend and forwards `/files` to the API, so the page and the API share an origin. The API port is published only on `127.0.0.1`: other machines on the network reach the app through the frontend, not the API directly. If port 3000 or 8080 is taken on your machine, change its host port in `docker-compose.yml`.
+
+The API image uses `node:14-alpine`. Node 14 is end of life; it is used because the challenge requires it.
+
+## Run each app locally
+
+### API
 
 Requires Node 14 (`api/.nvmrc`). Nothing needs to be installed globally and no environment variable is required.
 
@@ -33,18 +48,7 @@ Every setting has a default. These optional environment variables override them:
 
 The API key has a default only because it is a public demo key and the challenge forbids depending on environment variables. In production it would come from a secret manager, and the API would not start without it.
 
-## Test the API
-
-```bash
-cd api
-npm test               # Mocha + Chai
-npm run test:coverage  # the same suite with a coverage report
-npm run lint           # StandardJS
-```
-
-The tests never call the external API: nock blocks every outbound connection. They run against real responses of the external API, captured on 2026-12-11 and stored in `api/test/fixtures`.
-
-## Run the frontend
+### Frontend
 
 Requires Node 16 (`frontend/.nvmrc`) and the API running on port 3000. In another terminal:
 
@@ -54,24 +58,27 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:8080`. The dev server forwards `/files` requests to the API, so the page and the API share an origin: no CORS setup and no API URL to configure.
+Open `http://localhost:8080`. The dev server forwards `/files` requests to the API, so no CORS setup and no API URL are needed.
+
+## Test
 
 ```bash
-npm test        # Jest + Testing Library
-npm run lint    # StandardJS
-npm run build   # production bundle in dist/
+cd api
+npm test               # Mocha + Chai
+npm run test:coverage  # the same suite with a coverage report
+npm run lint           # StandardJS
 ```
 
-What the page shows:
+```bash
+cd frontend
+npm test               # Jest + Testing Library
+npm run lint           # StandardJS
+npm run build          # production bundle in dist/
+```
 
-A selector above the table offers "All files" and every name from `GET /files/list`. Choosing a file requests only that file with `?fileName=`. If the list cannot be loaded, the selector offers only "All files" and the table still works. When the choice changes before the previous request answers, that request is cancelled, so a slow answer never replaces the table of the file chosen last.
+The API tests never call the external API: nock blocks every outbound connection. They run against real responses of the external API, captured on 2026-12-11 and stored in `api/test/fixtures`.
 
-| State | Display |
-|---|---|
-| Loading | A spinner |
-| Lines found | A table with File Name, Text, Number and Hex, one row per line |
-| No valid lines | "No data" |
-| Error | An alert with the API's error `detail`, for example when the chosen file does not exist. If the answer is not JSON, for example when the API is down, a generic message with the status code |
+CI runs both suites on every pull request: the API on Node 14 and the frontend on Node 16.
 
 ## Behavior worth knowing
 
@@ -102,6 +109,10 @@ The response tells "there is no data" apart from "the data could not be fetched"
 | The listing fails | `502`, or `504` when it timed out |
 | The listing has no files, or no file has valid lines | `200` with `[]` |
 
+Each request to the external API times out after 5 seconds by default (`EXTERNAL_API_TIMEOUT_MS`).
+
+### How the filter works
+
 With `fileName`, the API already knows which file to read, so it downloads only that one and does not list. A failure is then the answer itself, not a skipped file:
 
 | Situation | Response |
@@ -111,7 +122,16 @@ With `fileName`, the API already knows which file to read, so it downloads only 
 | The file does not exist | `404` |
 | The download fails or times out | `502` or `504` |
 
-Each request to the external API times out after 5 seconds by default (`EXTERNAL_API_TIMEOUT_MS`).
+### Frontend behavior
+
+A selector above the table offers "All files" and every name from `GET /files/list`. If the list cannot be loaded, the selector offers only "All files" and the table still works. When the choice changes before the previous request answers, that request is cancelled, so a slow answer never replaces the table of the file chosen last.
+
+| Page state | Display |
+|---|---|
+| Loading | A spinner |
+| Lines found | A table with File Name, Text, Number and Hex, one row per line |
+| No valid lines | "No data" |
+| Error | An alert with the API's error `detail`, for example when the chosen file does not exist. If the answer is not JSON, for example when the API is down, a generic message with the status code |
 
 ## API reference
 
@@ -186,3 +206,56 @@ An unknown route answers `404` and an unexpected error answers `500`, both with 
 #### upstream-timeout
 
 `504 Gateway Timeout`. The external API did not answer within the timeout: the listing, every download, or the file requested with `fileName`.
+
+## Architecture
+
+The API sits between the frontend and the external API: the API key never reaches the browser, the page makes one call instead of one per file, and the parsing rules and failure policy are tested once, on the server.
+
+Inside the API, each module has one job, and dependencies point toward the business rules:
+
+```
+routes ──► service ──► parser
+              │
+              ▼
+       client (injected)
+```
+
+| Module | Job |
+|---|---|
+| `files.routes.js` | Receives the request, runs the validation and sends the service's result as JSON |
+| `files.validation.js` | Turns the query into a valid `fileName` or a `400` |
+| `files.service.js` | Decides what to download and what to answer when a download fails. It knows neither Express nor axios |
+| `files.client.js` | The only module that calls the external API. It turns every upstream failure into an error without HTTP status |
+| `files.parser.js` | Keeps the valid lines. It imports only csv-parse and does no I/O |
+| `shared/http/error-handler.js` | The only module that writes error responses |
+| `app.js` | Wires everything: config → client → service → routes |
+
+The client is passed to the service as a parameter, so the tests give the service a fake client and check the failure policy without the network.
+
+The frontend separates containers from presentational components. `FilesPage` talks to the Redux store; `FilesTable`, `FileFilter` and `StatusMessage` only receive props. `filesApi.js` is the only module that knows the API URLs and turns failures into readable messages.
+
+## What I would add next
+
+Each of these was left out on purpose, because nothing in the challenge needs it yet:
+
+| Item | When it would make sense |
+|---|---|
+| Rate limiting | Public exposure, in a gateway, once clients can be identified |
+| Caching | When upstream latency or cost matters: Redis with a TTL, once freshness rules are defined |
+| Retries with backoff | If transient upstream errors appear. Today's failures are deterministic, so a retry only adds latency |
+| A concurrency limit on downloads | With hundreds of files instead of nine |
+| Health and readiness endpoints | When something consumes them, such as Kubernetes probes |
+| A request ID in responses | With many clients reporting errors. pino-http already tags each request in the logs |
+| `application/problem+json` | Without the challenge's `application/json` requirement |
+| Swagger UI served by the API | Without the JSON-only requirement, or as a separate docs service |
+| Line breaks inside quoted fields | If the source starts using them. Parsing whole files would let one unclosed quote discard every following line |
+| Schema validation (OpenAPI validator, Joi or Zod) | With many endpoints and request bodies, not one query parameter |
+| Helmet | If the API served HTML |
+| End-to-end tests with Playwright | With multi-page flows |
+| Pagination | With large datasets |
+| Graceful shutdown with connection draining | With long-running requests. Today there are no long-lived connections, and `init: true` already delivers the stop signal |
+| Husky and commitlint | In a team repository. CI already checks every pull request |
+
+## AI usage
+
+I used Claude Code as an assistant: to check library versions against Node 14 and 16, to write and review code and tests, and to draft this documentation. The design decisions are mine, and every one of them is explained in the pull requests and in this README.
