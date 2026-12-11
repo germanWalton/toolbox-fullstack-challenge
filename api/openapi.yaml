@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Toolbox Files API
+  version: 1.0.0
+  description: >
+    Reads CSV files from an external API, keeps their valid lines and exposes
+    them as JSON. Every response, errors included, is `application/json`.
+    Errors follow RFC 9457 Problem Details.
+servers:
+  - url: http://localhost:3000
+paths:
+  /files/data:
+    get:
+      operationId: getFilesData
+      summary: Valid lines of every file
+      description: >
+        Downloads every file of the external API and answers the valid lines of
+        each one, in the order the external API lists them. A file that fails to
+        download or has no valid lines is left out. When every download fails,
+        the request fails.
+      responses:
+        '200':
+          description: Files with at least one valid line. Empty when there is no valid data.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileData'
+              example:
+                - file: test3.csv
+                  lines:
+                    - text: mpEIsE
+                      number: 8
+                      hex: 826004f40e740902b3470a3c5a9a86ad
+                    - text: aVcLjjeyyZIpXFy
+                      number: 762670327
+                      hex: e7cbfd43edaed2392ec4aa370ecb4598
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+components:
+  schemas:
+    FileData:
+      type: object
+      required: [file, lines]
+      properties:
+        file:
+          type: string
+          description: Name of the file in the external API
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Line'
+    Line:
+      type: object
+      required: [text, number, hex]
+      properties:
+        text:
+          type: string
+          minLength: 1
+        number:
+          type: number
+        hex:
+          type: string
+          pattern: '^[0-9a-fA-F]{32}$'
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the error. Links to its documentation, or `about:blank`
+        title:
+          type: string
+        status:
+          type: integer
+          description: Always equal to the HTTP status
+        detail:
+          type: string
+          description: Explanation of this occurrence. Absent on a 500
+  responses:
+    UpstreamError:
+      description: The external API failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://github.com/germanWalton/toolbox-fullstack-challenge#upstream-error
+            title: External service error
+            status: 502
+            detail: Every file download failed
+    UpstreamTimeout:
+      description: The external API did not answer in time
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://github.com/germanWalton/toolbox-fullstack-challenge#upstream-timeout
+            title: External service timeout
+            status: 504
+            detail: The external API did not answer in time for the file listing
+    InternalServerError:
+      description: Unexpected error. The details are only written to the logs
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
