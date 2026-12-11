@@ -201,7 +201,7 @@ An unknown route answers `404` and an unexpected error answers `500`, both with 
 
 #### upstream-error
 
-`502 Bad Gateway`. The external API failed: the listing failed, every download failed, or the file requested with `fileName` failed. The `status` of the external API is never forwarded. For example, an external `401` means our own API key is wrong, which is not the client's fault.
+`502 Bad Gateway`. The external API failed: the listing failed, every download failed, or the file requested with `fileName` failed. The `detail` only says what could not be fetched, for example `Could not fetch file test4.csv from the external API`. What the external API did, its status or a network error with its host, is written only to the logs. An external `401`, for example, means our own API key is wrong: that is not the client's fault, and the client cannot act on it.
 
 #### upstream-timeout
 

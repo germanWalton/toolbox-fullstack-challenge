@@ -2,8 +2,8 @@ import axios from 'axios'
 import { FileNotFoundError, UpstreamError, UpstreamTimeoutError } from './files.errors.js'
 
 // The only module that speaks HTTP to the external API. It translates every
-// upstream failure into an error without HTTP status: the upstream status is
-// never forwarded to our clients.
+// upstream failure into an error without HTTP status: the upstream status, the
+// host and the network error are never forwarded to our clients.
 export function createFilesClient ({ baseUrl, apiKey, timeoutMs }) {
   const http = axios.create({
     baseURL: baseUrl,
@@ -48,8 +48,9 @@ function translate (error, resource, onNotFound) {
   }
   const status = error.response?.status
   if (status === 404 && onNotFound) return onNotFound()
-  if (status) return new UpstreamError(`The external API answered ${status} for ${resource}`)
-  return new UpstreamError(`The external API could not be reached for ${resource}: ${error.message}`)
+  const message = `Could not fetch ${resource} from the external API`
+  if (status) return new UpstreamError(message, `The external API answered ${status} for ${resource}`)
+  return new UpstreamError(message, `The external API could not be reached for ${resource}: ${error.message}`)
 }
 
 const isFileListing = (data) =>

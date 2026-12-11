@@ -9,10 +9,13 @@ export class FileNotFoundError extends Error {
   }
 }
 
+// The message is answered to clients. upstreamReason says what the external API
+// did (its status, or the network error with its host) and goes to the logs only.
 export class UpstreamError extends Error {
-  constructor (message) {
+  constructor (message, upstreamReason) {
     super(message)
     this.name = 'UpstreamError'
+    if (upstreamReason) this.upstreamReason = upstreamReason
   }
 }
 

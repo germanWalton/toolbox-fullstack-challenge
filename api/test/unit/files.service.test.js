@@ -58,7 +58,7 @@ describe('files service', () => {
         listing: ['a.csv', 'broken.csv', 'missing.csv'],
         files: {
           'a.csv': validFile('a.csv', 'first'),
-          'broken.csv': new UpstreamError('The external API answered 500 for file broken.csv'),
+          'broken.csv': new UpstreamError('Could not fetch file broken.csv from the external API', 'The external API answered 500 for file broken.csv'),
           'missing.csv': new FileNotFoundError('missing.csv')
         }
       })
