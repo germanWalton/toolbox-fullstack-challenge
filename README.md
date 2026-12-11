@@ -126,6 +126,20 @@ curl http://localhost:3000/files/data
 ]
 ```
 
+### `GET /files/list`
+
+Answers the file names exactly as the external API lists them, without downloading any file. The frontend uses it to fill the file filter.
+
+```bash
+curl http://localhost:3000/files/list
+```
+
+```json
+{ "files": ["test1.csv", "test2.csv", "test3.csv"] }
+```
+
+It fails with [upstream-error](#upstream-error) or [upstream-timeout](#upstream-timeout) when the listing does.
+
 ### Errors
 
 Every error is answered in the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details format. Its `type` links to the heading below that documents it:

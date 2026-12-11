@@ -10,5 +10,9 @@ export function createFilesRouter ({ service }) {
     res.json(await service.getFilesData())
   }))
 
+  router.get('/list', asyncHandler(async (req, res) => {
+    res.json({ files: await service.listFiles() })
+  }))
+
   return router
 }

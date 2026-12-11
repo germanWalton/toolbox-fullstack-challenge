@@ -133,3 +133,19 @@ describe('files service', () => {
     })
   })
 })
+
+describe('files service: listFiles', () => {
+  it('returns the file names exactly as the external API lists them', async () => {
+    const { service, client } = createService({ listing: ['test2.csv', 'test1.csv', 'test2.csv'] })
+
+    expect(await service.listFiles()).to.deep.equal(['test2.csv', 'test1.csv', 'test2.csv'])
+    expect(client.downloaded).to.deep.equal([])
+  })
+
+  it('fails with the listing error', async () => {
+    const failure = new UpstreamTimeoutError('The external API did not answer in time for the file listing')
+    const { service } = createService({ listing: failure })
+
+    expect(await rejectionOf(service.listFiles())).to.equal(failure)
+  })
+})

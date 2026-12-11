@@ -42,8 +42,38 @@ paths:
           $ref: '#/components/responses/UpstreamError'
         '504':
           $ref: '#/components/responses/UpstreamTimeout'
+  /files/list:
+    get:
+      operationId: listFiles
+      summary: Names of the files in the external API
+      description: >
+        Answers the file names exactly as the external API lists them, without
+        downloading any file. Clients use it to choose a file to filter by.
+      responses:
+        '200':
+          description: The file names, in the external API's order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileList'
+              example:
+                files: [test1.csv, test2.csv, test3.csv]
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
 components:
   schemas:
+    FileList:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items:
+            type: string
     FileData:
       type: object
       required: [file, lines]

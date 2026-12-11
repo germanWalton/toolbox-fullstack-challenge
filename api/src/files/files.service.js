@@ -30,7 +30,12 @@ export function createFilesService ({ client, logger }) {
     return files
   }
 
-  return { getFilesData }
+  // The names as the external API lists them, for clients to choose a file
+  function listFiles () {
+    return client.listFiles()
+  }
+
+  return { getFilesData, listFiles }
 }
 
 const isUpstreamFailure = (error) =>
